@@ -1,0 +1,884 @@
+from flask import Flask, request,render_template,redirect,session
+
+from db_config import get_database_connection
+
+#Create Flask Application
+app = Flask(__name__)
+
+app.secret_key = 'student_task_manager'
+
+#Loing Page
+@app.route('/login', methods=['GET','POST'])
+def login():
+
+    if request.method == 'POST':
+
+        username = request.form['username']
+        password = request.form['password']
+
+        #create database connection
+        connection = get_database_connection()
+
+        #create cursor object
+        cursor = connection.cursor(dictionary=True)
+
+        #query
+
+        query = """
+
+            SELECT * FROM users
+            WHERE username = %s AND password = %s
+
+        """
+        cursor.execute(query, (username, password))
+
+        user = cursor.fetchone()
+
+        cursor.close()
+
+        connection.close()
+
+        #check if user is authentication
+        if user:
+
+            session ['user_id'] = user['user_id']
+            session['full_name'] = user['full_name']
+
+            #if user present in session redicect to the dashbord
+            return redirect('/')
+
+        else:
+
+            return render_template(
+                'login.html',
+                error='Invalid user or password'
+            )
+
+    return render_template(
+        'login.html',
+        error=None
+    )
+
+
+#Logout route
+@app.route('/logout')
+def logout():
+    session.clear()
+
+    return redirect('/login')
+
+
+
+# Dashbord (Home Page )
+@app.route('/')
+def home():
+
+    #check user login 
+    if 'user_id'not in session:
+
+        return redirect('/login')
+    
+    #connection databse
+    connection = get_database_connection()
+
+    #cursor obj
+    cursor = connection.cursor()
+
+    #----------------------------
+    # Total Student
+    #-----------------------------
+
+    cursor.execute("SELECT COUNT(*) FROM students")
+
+    total_students= cursor.fetchone()[0]
+
+    #----------------------------
+    # Total Tasks
+    #-----------------------------
+
+
+    cursor.execute("SELECT COUNT(*) FROM tasks")
+    
+    total_tasks= cursor.fetchone()[0]
+
+
+    #----------------------------
+    # Total Attendance Record
+    #-----------------------------
+    
+    
+    cursor.execute("SELECT COUNT(*) FROM attendance")
+        
+    total_attendance = cursor.fetchone()[0]
+
+
+    #----------------------------
+    # Total Assigenment
+    #-----------------------------
+    
+    
+    cursor.execute("SELECT COUNT(*) FROM student_tasks")
+        
+    total_assignment = cursor.fetchone()[0]
+
+    #close connection
+    cursor.close()
+
+    connection.close()
+
+
+
+    #Load DashBord Page
+    return render_template(
+        'index.html',
+        total_students=total_students,
+        total_tasks=total_tasks,
+        total_attendance=total_attendance,
+        total_assignment=total_assignment
+
+    )
+
+
+# Add Student page
+@app.route('/add_student/', methods=['GET','POST'])
+def add_student():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create database conn
+    connection = get_database_connection()
+
+    #create cursor obj
+    cursor = connection.cursor(dictionary=True)
+
+    if request.method == 'POST':
+        
+        #Get Form data
+
+        first_name = request.form['first_name']
+        last_name = request.form['last_name']
+        gender = request.form['gender']
+        mobile_number = request.form['mobile_number']
+        email = request.form['email']
+        course_nama = request.form['course_nama']
+
+        #sql insert query to add student
+        query ="""
+            INSERT INTO students
+            (
+                first_name,
+                last_name,
+                gender,
+                mobile_number,
+                email,
+                course_nama,
+                admission_date
+            )
+            VALUES
+            (%s,%s,%s,%s,%s,%s,CURDATE())
+        """
+        # Execute query(Run)
+        cursor.execute(
+            query,
+            (
+                first_name,
+                last_name,
+                gender,
+                mobile_number,
+                email,
+                course_nama
+            )
+        )
+
+        #Save change
+        connection.commit()
+
+        #close connection
+        cursor.close()
+
+        connection.close()
+
+        #Redirect 
+        return redirect('/students')
+
+    # Load page
+    return render_template('add_student.html')
+
+
+# Student list page
+@app.route('/students')
+def student():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create database conn
+    connection = get_database_connection()
+
+    #create cursor onj
+    cursor = connection.cursor(dictionary=True)
+    query = """
+
+        SELECT * from students
+        ORDER BY student_id DESC
+    """
+    # execute  query
+    cursor.execute(query)
+
+    #fetch all student
+    student_list = cursor.fetchall()
+
+    #clase  connection
+    cursor.close()
+
+    connection.close()
+
+    #Send data to HTML page
+    return render_template(
+        'student.html',
+        students=student_list
+    )
+    
+#edit student page
+@app.route('/edit_student/<int:student_id>',methods=['GET','POST'])
+def edit_student(student_id ):
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create database connection
+    connection = get_database_connection()
+
+    #create cursor object
+    cursor = connection.cursor(dictionary=True)
+
+    #check for submmision
+    if request.method == 'POST':
+
+        #get for data
+        first_name = request.form['first_name']
+        last_name = request.form['last_name']
+        gender = request.form['gender']
+        mobile_number = request.form['mobile_number']
+        email = request.form['email']
+        course_nama = request.form['course_nama']
+
+        #SQL  Update query
+        query="""
+            UPDATE students
+            SET
+                first_name = %s,
+                last_name = %s,
+                gender = %s,
+                mobile_number = %s,
+                email = %s,
+                course_nama = %s
+            WHERE student_id = %s
+                
+        """
+        #Execute  query
+        cursor.execute(
+            query,
+            (
+                first_name,
+                last_name,
+                gender,
+                mobile_number,
+                email,
+                course_nama,
+                student_id
+            )
+
+        )
+
+        #Save change
+        connection.commit()
+
+        #close connection
+        cursor.close()
+
+        connection.close()
+
+        #Redirect to std
+        return redirect('/students')
+
+    #fetch existing student data
+    query="""
+        SELECT * from students
+        WHERE student_id = %s
+    """
+
+    cursor.execute(query, (student_id,))
+
+    #fetch single student
+    student = cursor.fetchone()
+
+    #close connection
+    cursor.close()
+    connection.close()
+
+
+    return render_template(
+        'edit_student.html',
+        student=student
+    )
+
+#Delete Student Route
+@app.route('/delete_student/<int:student_id>')
+def delete_student(student_id):
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create database connection
+    connection = get_database_connection()
+
+    #Cretae cursor query
+    cursor = connection.cursor(dictionary=True)
+
+    #SQL delet query
+    query = """
+        DELETE FROM students
+        WHERE student_id = %s
+    """
+    cursor.execute(query,(student_id,))
+    #save change
+    connection.commit()
+
+    cursor.close()
+    connection.close()
+
+    return redirect('/students')
+
+#attendance page
+@app.route('/attendance',  methods = ['GET','POST'])
+def attendance(): 
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create adata base connection
+    connection = get_database_connection()
+
+    #create cursor
+    cursor = connection.cursor(dictionary=True)
+
+    #save attendacne deatils for attendance form
+    if request.method=='POST':
+        # get form data
+        student_id=request.form['student_id']
+        attendance_date= request.form['attendance_date']
+        attendance_status= request.form['attendance_status']
+        remark=request.form['remark']
+
+        #sql insert query
+        query = """
+            INSERT INTO attendance
+            (
+                student_id,
+                attendance_date,
+                attendance_status,
+                remark
+            )
+            VALUES
+            (%s,%s,%s,%s)
+        """
+        #excute query
+        cursor.execute(
+            query,
+            (
+                student_id,
+                attendance_date,
+                attendance_status,
+                remark
+            )
+        )
+
+
+        #save
+        connection.commit()
+
+        #re
+        return redirect('/attendance')
+    
+    #fetch all student
+    query = """
+
+        SELECT * FROM  students
+        ORDER BY first_name ASC
+    
+    """
+
+    cursor.execute(query)
+
+    # fetch student
+    student_list=cursor.fetchall()
+
+    #close 
+    cursor.close()
+    connection.close()
+
+    #laod page
+    return render_template(
+        'attendance.html',
+        student=student_list
+    )
+
+#attendance
+@app.route('/attendance_report')
+def attendance_report():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create databse conn
+    connection = get_database_connection()
+
+    #create cursor obj
+    cursor = connection.cursor(dictionary=True)
+
+    #sql query with inner joint
+    query="""
+        SELECT
+            attendance.attendance_id,
+            attendance.attendance_date,
+            attendance.attendance_status,
+            attendance.remark,
+
+            students.first_name,
+            students.last_name,
+            students.course_nama
+        
+        FROM attendance
+
+        INNER JOIN students
+            ON attendance.student_id = students.student_id
+            
+        ORDER BY attendance.attendance_id DESC
+    """
+
+    #run query
+    cursor.execute(query)
+
+    #fetch attendance
+    attendance_list= cursor.fetchall()
+
+    #close
+    cursor.close()
+    connection.close()
+
+    return render_template(
+        'attendance_report.html',
+        attendance_records=attendance_list
+    )
+
+#Add task page
+@app.route('/add_task',methods=['GET','POST'])
+def add_task():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #Save task
+    if request.method=='POST':
+
+        #get from data
+        task_name=request.form['task_name']
+        task_decsription = request.form['task_decsription']
+        due_date=request.form['due_date']
+        maximum_marks=request.form['maximum_marks']
+
+        #create database connection
+        connection = get_database_connection()
+        #create cursor obj
+        cursor=connection.cursor()
+
+        #sql  insert query
+        query = """
+            INSERT INTO tasks
+            (
+                task_name,
+                task_decsription,
+                due_date,
+                maximum_marks
+            )
+            VALUES
+            (%s,%s,%s,%s)
+        """
+        #execute query
+        cursor.execute(
+            query,
+            (
+                task_name,
+                task_decsription,
+                due_date,
+                maximum_marks
+            )
+        )
+
+        #save change 
+        connection.commit()
+
+        #close connnection
+        cursor.close()
+
+        connection.close()
+
+        return redirect('/task')
+    
+    return render_template(
+        'add_task.html'
+    )
+
+
+#Task List Page
+@app.route('/tasks')
+def tasks():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+
+    #create database connection
+    connection = get_database_connection()
+
+    #create cursor obj
+    cursor = connection.cursor(dictionary=True)
+
+    #SQL query to retrivew all tasks 
+    query ="""
+        SELECT * FROM tasks
+        ORDER BY task_id DESC
+    """
+    cursor.execute(query)
+
+    #Fetch task list
+    task_list=cursor.fetchall()
+
+    #close connection 
+    cursor.close()
+
+    connection.close()
+
+    #Load page
+    return render_template(
+        'tasks.html',
+        tasks=task_list
+    )
+
+
+
+#Assign task to student
+@app.route('/assign_task', methods=['GET','POST'])
+def assign_task():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create database connection
+    connection = get_database_connection()
+
+    #create cursor obj
+    cursor = connection.cursor(dictionary=True)
+
+    #save assignment
+    if request.method == 'POST' :
+
+        #get form data
+        student_id = request.form['student_id']
+        task_id = request.form['task_id']
+        submission_status = request.form['submission_status']
+        marks_obtained = request.form['marks_obtained']
+        remark = request.form['remark']    
+
+        #sql insert query
+        query = """
+            INSERT INTO student_tasks
+            (
+                student_id,
+                task_id,
+                submission_status,
+                marks_obtained,
+                remark,
+                submission_date
+            )
+            VALUES
+            (%s,%s,%s,%s,%s, CURDATE())
+
+        """
+        cursor.execute(
+            query,
+            (
+                student_id,
+                task_id,
+                submission_status,
+                marks_obtained,
+                remark
+            )
+        )
+
+        #save change
+        connection.commit()
+
+        #redicrect page to the student 
+        return redirect('/student_tasks')
+
+    # fetch student list 
+    cursor.execute("""
+        SELECT * FROM students
+        ORDER BY first_name ASC
+    """)
+
+    student_list = cursor.fetchall()
+
+    #fetch task list
+    cursor.execute("""
+        SELECT * FROM tasks
+        ORDER BY task_name ASC
+    """)
+
+    task_list = cursor.fetchall()
+
+
+    #close connection
+    cursor.close()
+
+    connection.close()
+
+    #load page 
+    return render_template(
+        'assign_task.html',
+        students=student_list,
+        tasks=task_list
+    )
+
+#student task report page
+@app.route('/student_tasks')
+def student_tasks():
+
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #create database connection
+    connection = get_database_connection()
+
+    #cursor  obj
+    cursor = connection.cursor(dictionary=True)
+
+    #SQl query with multiple joins
+    query = """
+
+        SELECT
+            student_tasks.student_task_id,
+            student_tasks.submission_status,
+            student_tasks.marks_obtained,
+            student_tasks.submission_date,
+            student_tasks.remark,
+
+            students.first_name,
+            students.last_name,
+
+            tasks.task_name,
+            tasks.maximum_marks
+
+        FROM student_tasks
+
+        INNER JOIN students
+            ON student_tasks.student_id = students.student_id
+
+        INNER JOIN tasks
+            ON student_tasks.task_id = tasks.task_id
+
+        ORDER BY student_tasks.student_task_id DESC
+
+
+    """
+    cursor.execute(query)
+
+    #fetch record
+    task_records = cursor.fetchall()
+
+    #close connection 
+    cursor.close()
+
+    connection.close()
+
+    #lode page
+    return render_template(
+        'student_tasks.html',
+        task_records=task_records
+    )
+    
+
+
+#attendance summary report
+@app.route('/attendance_summary')
+def attendance_summary():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #creatye database connection
+    connection = get_database_connection()
+
+    #create cursor object
+    cursor = connection.cursor(dictionary=True)
+
+    #create query sql with conditional statement and agregaet function
+    query = """
+
+        SELECT
+            attendance_date,
+
+            COUNT(attendance_id) AS total_records,
+
+            SUM(
+
+                CASE 
+                    WHEN attendance_status= 'Present'
+                    THEN 1
+                    ELSE 0
+                END
+
+            ) AS total_present,
+
+            SUM(
+                CASE
+                    WHEN attendance_status ='Absent'
+                    THEN 1
+                    ELSE 0
+                END
+
+            ) AS total_absent,
+
+            SUM(
+                CASE
+                    WHEN attendance_status = 'Leave'
+                    THEN 1
+                    ELSE 0
+                END
+
+            ) AS total_leave
+
+        FROM attendance
+
+        GROUP BY attendance_date
+
+        ORDER BY attendance_date DESC
+    """
+
+    #Run query 
+    cursor.execute(query)
+
+    #fetch attendance suammey
+    attendance_summary_records = cursor.fetchall()
+
+    #close
+    cursor.close()
+
+    connection.close()
+
+    return render_template(
+            'attendance_summary.html',
+            attendance_summary_records= attendance_summary_records
+        )
+    
+#performace report
+@app.route('/performance_report')
+def performance_report():
+
+    #check user login 
+    if 'user_id'not in session:
+    
+        return redirect('/login')
+
+    #cretae database
+    connection=get_database_connection()
+
+    #create cursor
+    cursor = connection.cursor(dictionary=True)
+
+    #sql query with jion by 
+    query = """
+        SELECT 
+
+            students.student_id,
+            students.first_name,
+            students.last_name,
+            students.course_nama,
+
+            COUNT(student_tasks.student_task_id) AS total_tasks,
+
+            SUM(student_tasks.marks_obtained) AS total_marks,
+            
+            AVG(student_tasks.marks_obtained) AS average_marks,
+
+            SUM(
+                CASE
+                    WHEN student_tasks.submission_status = 'Submitted'
+                    THEN 1
+                    ELSE 0
+                END
+            ) AS submitted_tasks
+
+        FROM students
+
+        LEFT JOIN student_tasks
+            ON students.student_id = student_tasks.student_id
+
+        GROUP BY
+            students.student_id,
+            students.first_name,
+            students.last_name,
+            students.course_nama
+        ORDER BY total_marks DESC
+    """
+
+
+
+
+    #fetch report data
+    cursor.execute(query)
+    performance_records = cursor.fetchall()
+
+    #connection close
+    cursor.close()
+    connection.close()
+
+    #load report  pge
+    return render_template(
+        'performance_report.html',
+        performance_records = performance_records
+    )
+
+
+
+if __name__ == '__main__':
+
+    #Run the Flask Application
+    app.run(debug=True)
+ 

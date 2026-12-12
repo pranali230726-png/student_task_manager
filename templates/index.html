@@ -1,0 +1,102 @@
+{% extends 'layout.html'%}
+
+{% block content %}
+
+<h1> Student Task Manager Dashboard</h1>
+
+<div  class="row mt-4">
+
+    <!-- Total Student -->
+
+    <div class="col-md-3">
+
+        <div class="card text-white bg-primary">
+
+            <div class="card-body">
+
+                <h5>Total Student</h5>
+
+
+                <h2>{{total_students}}</h2>
+
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Total Tasks -->
+
+    <div class="col-md-3 mb-3">
+
+        <div class="card text-white bg-success">
+ 
+            <div class="card-body">
+
+                <h5>Total Tasks</h5>
+
+                <h2>{{total_tasks}}</h2>
+            
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!--Attancdance Record-->
+
+    <div class="col-md-3 ">
+
+        <div class="card text-white bg-warning">
+
+            <div class="card-body">
+
+                <h5>Attendance Record</h5>
+
+                <h2>{{ total_attendance }}</h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!--- Total Assignments --->
+    <div class="col-md-3 ">
+        <div class="card text-white bg-danger">
+
+            <div class="card-body">
+
+                <h5>Total Task Assignment </h5>
+
+                <h2>{{ total_assignment }}</h2>
+                
+            </div>
+
+        </div>
+    </div>
+
+
+    <div class="mt-5">
+
+        <div class="card">
+
+            <div class="card-body">
+
+                <h4>Student task Manager</h4>
+
+                <p>
+                    Flask + MYSQL Backend Application
+
+                </p>
+
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
