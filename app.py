@@ -456,7 +456,7 @@ def attendance_report():
             attendance.attendance_id,
             attendance.attendance_date,
             attendance.attendance_status,
-            attendance.remarks,
+            attendance.remarks
 
             students.first_name,
             students.last_name,
