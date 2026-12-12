@@ -163,7 +163,7 @@ def add_student():
         gender = request.form['gender']
         mobile_number = request.form['mobile_number']
         email = request.form['email']
-        course_nama = request.form['course_nama']
+        course_name = request.form['course_name']
 
         #sql insert query to add student
         query ="""
@@ -174,7 +174,7 @@ def add_student():
                 gender,
                 mobile_number,
                 email,
-                course_nama,
+                course_name,
                 admission_date
             )
             VALUES
@@ -189,7 +189,7 @@ def add_student():
                 gender,
                 mobile_number,
                 email,
-                course_nama
+                course_name
             )
         )
 
@@ -268,7 +268,7 @@ def edit_student(student_id ):
         gender = request.form['gender']
         mobile_number = request.form['mobile_number']
         email = request.form['email']
-        course_nama = request.form['course_nama']
+        course_name = request.form['course_name']
 
         #SQL  Update query
         query="""
@@ -279,7 +279,7 @@ def edit_student(student_id ):
                 gender = %s,
                 mobile_number = %s,
                 email = %s,
-                course_nama = %s
+                course_name = %s
             WHERE student_id = %s
                 
         """
@@ -292,7 +292,7 @@ def edit_student(student_id ):
                 gender,
                 mobile_number,
                 email,
-                course_nama,
+                course_name,
                 student_id
             )
 
@@ -456,11 +456,11 @@ def attendance_report():
             attendance.attendance_id,
             attendance.attendance_date,
             attendance.attendance_status,
-            attendance.remark,
+            attendance.remarks,
 
             students.first_name,
             students.last_name,
-            students.course_nama
+            students.course_name
         
         FROM attendance
 
@@ -695,7 +695,7 @@ def student_tasks():
             student_tasks.submission_status,
             student_tasks.marks_obtained,
             student_tasks.submission_date,
-            student_tasks.remark,
+            student_tasks.remarks,
 
             students.first_name,
             students.last_name,
@@ -829,7 +829,7 @@ def performance_report():
             students.student_id,
             students.first_name,
             students.last_name,
-            students.course_nama,
+            students.course_name,
 
             COUNT(student_tasks.student_task_id) AS total_tasks,
 
@@ -854,7 +854,7 @@ def performance_report():
             students.student_id,
             students.first_name,
             students.last_name,
-            students.course_nama
+            students.course_name
         ORDER BY total_marks DESC
     """
 
