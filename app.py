@@ -380,7 +380,7 @@ def attendance():
         student_id=request.form['student_id']
         attendance_date= request.form['attendance_date']
         attendance_status= request.form['attendance_status']
-        remarks=request.form['remarks']
+        remarks = request.form['remarks']
 
         #sql insert query
         query = """
@@ -456,7 +456,7 @@ def attendance_report():
             attendance.attendance_id,
             attendance.attendance_date,
             attendance.attendance_status,
-            attendance.remarks
+            attendance.remarks,
 
             students.first_name,
             students.last_name,
@@ -499,7 +499,7 @@ def add_task():
 
         #get from data
         task_name=request.form['task_name']
-        task_decsription = request.form['task_decsription']
+        task_description = request.form['task_description']
         due_date=request.form['due_date']
         maximum_marks=request.form['maximum_marks']
 
@@ -513,7 +513,7 @@ def add_task():
             INSERT INTO tasks
             (
                 task_name,
-                task_decsription,
+                task_description,
                 due_date,
                 maximum_marks
             )
@@ -525,7 +525,7 @@ def add_task():
             query,
             (
                 task_name,
-                task_decsription,
+                task_description,
                 due_date,
                 maximum_marks
             )
